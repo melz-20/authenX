@@ -1,0 +1,77 @@
+{
+  "name": "Analysis",
+  "type": "object",
+  "properties": {
+    "filename": {
+      "type": "string",
+      "description": "Name of the analyzed file"
+    },
+    "file_url": {
+      "type": "string",
+      "description": "URL of the uploaded file"
+    },
+    "file_type": {
+      "type": "string",
+      "enum": [
+        "image",
+        "video"
+      ],
+      "description": "Type of media analyzed"
+    },
+    "file_size": {
+      "type": "number",
+      "description": "File size in MB"
+    },
+    "result": {
+      "type": "string",
+      "enum": [
+        "authentic",
+        "deepfake",
+        "suspicious"
+      ],
+      "description": "Analysis result"
+    },
+    "confidence": {
+      "type": "number",
+      "description": "Confidence percentage (0-100)"
+    },
+    "processing_time": {
+      "type": "number",
+      "description": "Processing time in seconds"
+    },
+    "model_used": {
+      "type": "string",
+      "description": "AI model used for analysis",
+      "default": "XceptionNet-v2.1"
+    },
+    "analysis_mode": {
+      "type": "string",
+      "enum": [
+        "quick",
+        "deep",
+        "comprehensive"
+      ],
+      "description": "Type of analysis performed",
+      "default": "quick"
+    },
+    "faces_detected": {
+      "type": "integer",
+      "description": "Number of faces detected in the media"
+    },
+    "frequency_data": {
+      "type": "string",
+      "description": "URL to frequency analysis image"
+    },
+    "heatmap_data": {
+      "type": "string",
+      "description": "URL to heatmap visualization"
+    }
+  },
+  "required": [
+    "filename",
+    "file_url",
+    "file_type",
+    "result",
+    "confidence"
+  ]
+}

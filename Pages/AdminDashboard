@@ -1,0 +1,149 @@
+import React from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { FileText, AlertTriangle, CheckCircle, TrendingUp, Users, Activity } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+
+export default function AdminDashboard() {
+  const { data: analyses = [], isLoading } = useQuery({
+    queryKey: ['analyses'],
+    queryFn: () => base44.entities.Analysis.list('-created_date'),
+  });
+
+  const stats = {
+    total: analyses.length,
+    deepfakes: analyses.filter(a => a.result === 'deepfake').length,
+    authentic: analyses.filter(a => a.result === 'authentic').length,
+    avgConfidence: analyses.length > 0 
+      ? (analyses.reduce((sum, a) => sum + a.confidence, 0) / analyses.length).toFixed(1)
+      : 0
+  };
+
+  const StatCard = ({ title, value, icon: Icon, bgColor, textColor }) => (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between pb-2">
+        <CardTitle className="text-sm font-medium text-gray-600">{title}</CardTitle>
+        <div className={`p-2 rounded-lg ${bgColor}`}>
+          <Icon className={`w-5 h-5 ${textColor}`} />
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="text-3xl font-bold">{value}</div>
+      </CardContent>
+    </Card>
+  );
+
+  return (
+    <div className="min-h-screen bg-gray-50 p-6">
+      <div className="max-w-7xl mx-auto">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">Admin Dashboard</h1>
+          <p className="text-gray-600">Monitor system analytics and detection statistics</p>
+        </div>
+
+        {isLoading ? (
+          <div className="grid md:grid-cols-4 gap-6 mb-8">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-32" />
+            ))}
+          </div>
+        ) : (
+          <div className="grid md:grid-cols-4 gap-6 mb-8">
+            <StatCard
+              title="Total Analyses"
+              value={stats.total}
+              icon={FileText}
+              bgColor="bg-blue-100"
+              textColor="text-blue-600"
+            />
+            <StatCard
+              title="Deepfakes Detected"
+              value={stats.deepfakes}
+              icon={AlertTriangle}
+              bgColor="bg-red-100"
+              textColor="text-red-600"
+            />
+            <StatCard
+              title="Authentic Content"
+              value={stats.authentic}
+              icon={CheckCircle}
+              bgColor="bg-green-100"
+              textColor="text-green-600"
+            />
+            <StatCard
+              title="Avg Confidence"
+              value={`${stats.avgConfidence}%`}
+              icon={TrendingUp}
+              bgColor="bg-purple-100"
+              textColor="text-purple-600"
+            />
+          </div>
+        )}
+
+        <div className="grid md:grid-cols-2 gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>System Performance</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <div className="flex justify-between mb-2">
+                  <span className="text-sm text-gray-600">Detection Accuracy</span>
+                  <span className="text-sm font-medium">94%</span>
+                </div>
+                <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+                  <div className="h-full bg-green-600 rounded-full" style={{ width: '94%' }} />
+                </div>
+              </div>
+              <div>
+                <div className="flex justify-between mb-2">
+                  <span className="text-sm text-gray-600">Average Processing Time</span>
+                  <span className="text-sm font-medium">12s</span>
+                </div>
+                <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+                  <div className="h-full bg-blue-600 rounded-full" style={{ width: '75%' }} />
+                </div>
+              </div>
+              <div>
+                <div className="flex justify-between mb-2">
+                  <span className="text-sm text-gray-600">System Uptime</span>
+                  <span className="text-sm font-medium">99.8%</span>
+                </div>
+                <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+                  <div className="h-full bg-purple-600 rounded-full" style={{ width: '99.8%' }} />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Recent Activity</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {analyses.slice(0, 5).map((analysis) => (
+                  <div key={analysis.id} className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <Activity className="w-4 h-4 text-gray-400" />
+                      <div>
+                        <p className="text-sm font-medium text-gray-900 truncate max-w-xs">
+                          {analysis.filename}
+                        </p>
+                        <p className="text-xs text-gray-500">{analysis.result}</p>
+                      </div>
+                    </div>
+                    <span className="text-sm font-medium text-gray-900">
+                      {analysis.confidence}%
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,167 @@
+import React from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery } from "@tanstack/react-query";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  AlertCircle,
+  CheckCircle,
+  Clock,
+  FileImage,
+  Video,
+  Eye,
+} from "lucide-react";
+import { format } from "date-fns";
+import { useNavigate } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { Skeleton } from "@/components/ui/skeleton";
+
+export default function History() {
+  const navigate = useNavigate();
+
+  const { data: analyses = [], isLoading } = useQuery({
+    queryKey: ["analyses"],
+    queryFn: () => base44.entities.Analysis.list("-created_date"),
+  });
+
+  const getResultColor = (result) => {
+    switch (result) {
+      case "deepfake":
+        return "bg-red-100 text-red-800 border-red-200";
+      case "authentic":
+        return "bg-green-100 text-green-800 border-green-200";
+      case "suspicious":
+        return "bg-yellow-100 text-yellow-800 border-yellow-200";
+      default:
+        return "bg-gray-100 text-gray-800 border-gray-200";
+    }
+  };
+
+  const getResultIcon = (result) =>
+    result === "deepfake" ? AlertCircle : CheckCircle;
+
+  return (
+    <div className="min-h-screen bg-gray-50 p-6">
+      <div className="max-w-6xl mx-auto">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+            Analysis History
+          </h1>
+          <p className="text-gray-600">View all your previous deepfake detection analyses</p>
+        </div>
+
+        {isLoading ? (
+          <div className="space-y-4">
+            {Array(5)
+              .fill(0)
+              .map((_, i) => (
+                <Card key={i}>
+                  <CardContent className="p-6">
+                    <div className="flex items-center gap-6">
+                      <Skeleton className="w-24 h-24 rounded-lg" />
+                      <div className="flex-1 space-y-2">
+                        <Skeleton className="h-5 w-48" />
+                        <Skeleton className="h-4 w-32" />
+                        <Skeleton className="h-4 w-64" />
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+          </div>
+        ) : analyses.length === 0 ? (
+          <Card>
+            <CardContent className="p-12 text-center">
+              <FileImage className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-xl font-semibold text-gray-900 mb-2">No analyses yet</h3>
+              <p className="text-gray-600 mb-6">
+                Upload your first file to start detecting deepfakes
+              </p>
+              <Button onClick={() => navigate(createPageUrl("Upload"))}>Start Analyzing</Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="space-y-4">
+            {analyses.map((analysis) => {
+              const ResultIcon = getResultIcon(analysis.result);
+
+              return (
+                <Card
+                  key={analysis.id}
+                  className="hover:shadow-lg transition-shadow cursor-pointer"
+                  onClick={() =>
+                    navigate(createPageUrl("AnalysisResults") + `?id=${analysis.id}`)
+                  }
+                >
+                  <CardContent className="p-6">
+                    <div className="flex items-center gap-6">
+                      <div className="relative flex-shrink-0">
+                        <img
+                          src={analysis.file_url}
+                          alt={analysis.filename}
+                          className="w-24 h-24 object-cover rounded-lg"
+                        />
+                        <div className="absolute -bottom-2 -right-2 w-8 h-8 bg-white rounded-full border-2 border-gray-200 flex items-center justify-center">
+                          {analysis.file_type === "image" ? (
+                            <FileImage className="w-4 h-4 text-gray-600" />
+                          ) : (
+                            <Video className="w-4 h-4 text-gray-600" />
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between mb-2">
+                          <div>
+                            <h3 className="font-semibold text-gray-900 truncate mb-1">
+                              {analysis.filename}
+                            </h3>
+                            <div className="flex items-center gap-2 text-sm text-gray-500">
+                              <Clock className="w-4 h-4" />
+                              {format(new Date(analysis.created_date), "MMM d, yyyy • h:mm a")}
+                            </div>
+                          </div>
+                          <Badge
+                            variant="outline"
+                            className={`${getResultColor(analysis.result)} border uppercase font-semibold flex items-center gap-1`}
+                          >
+                            <ResultIcon className="w-3 h-3" />
+                            {analysis.result}
+                          </Badge>
+                        </div>
+
+                        <div className="flex items-center gap-6 mt-3">
+                          <div className="flex items-center gap-2">
+                            <span className="text-2xl font-bold text-gray-900">
+                              {analysis.confidence}%
+                            </span>
+                            <span className="text-sm text-gray-500">Confidence</span>
+                          </div>
+                          <div className="h-8 w-px bg-gray-200"></div>
+                          <div className="flex items-center gap-2 text-sm text-gray-600">
+                            <Clock className="w-4 h-4" />
+                            {analysis.processing_time}s
+                          </div>
+                          <div className="h-8 w-px bg-gray-200"></div>
+                          <div className="text-sm text-gray-600">
+                            {analysis.file_size} MB • {analysis.analysis_mode}
+                          </div>
+                        </div>
+                      </div>
+
+                      <Button variant="outline" size="sm">
+                        <Eye className="w-4 h-4 mr-2" />
+                        View Details
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
